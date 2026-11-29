@@ -460,6 +460,7 @@ are kept apart.
 - **Bit.BlazorUI is prerelease** and pinned to exactly `11.0.0-pre-25` (see [`Directory.Packages.props`](Directory.Packages.props)).
   The AG-UI hosting of the Agent Framework is also a preview. ChatStage wraps both; while they are prerelease,
   ChatStage releases are prereleases too.
+- Related projects we're watching, and what we plan to do about them: [docs/WATCHLIST.md](docs/WATCHLIST.md).
 
 ## Building
 
