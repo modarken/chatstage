@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0-preview.2] - 2026-12-07
+
+### Dependencies
+
+- Bit.BlazorUI and Bit.BlazorUI.AI pinned to exactly `11.0.0`, the stable release (was `11.0.0-pre-25`). The pin is
+  exact, so an app that also references Bit.BlazorUI directly must move to `11.0.0` too. No ChatStage API changes.
+
 ## [0.3.0-preview.1] - 2026-11-27
 
 ### Added
@@ -90,7 +97,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bit.BlazorUI and Bit.BlazorUI.AI pinned to exactly `11.0.0-pre-25` (prerelease).
 - Microsoft.Agents.AI.Hosting.AGUI.AspNetCore `1.28.0-preview.261106.1` (preview).
 
-[Unreleased]: https://github.com/modarken/chatstage/compare/v0.3.0-preview.1...HEAD
+[Unreleased]: https://github.com/modarken/chatstage/compare/v0.3.0-preview.2...HEAD
+[0.3.0-preview.2]: https://github.com/modarken/chatstage/compare/v0.3.0-preview.1...v0.3.0-preview.2
 [0.3.0-preview.1]: https://github.com/modarken/chatstage/compare/v0.2.0-preview.1...v0.3.0-preview.1
 [0.2.0-preview.1]: https://github.com/modarken/chatstage/compare/v0.1.0-preview.1...v0.2.0-preview.1
 [0.1.0-preview.1]: https://github.com/modarken/chatstage/releases/tag/v0.1.0-preview.1
