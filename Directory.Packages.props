@@ -12,7 +12,7 @@
 
   <ItemGroup Label="Library">
     <!--
-      Bit.BlazorUI is a prerelease series that moves fast; it is pinned to one exact build ([x] range, so apps get exactly this build too) and wrapped by ChatStage.
+      Bit.BlazorUI moves fast; it is pinned to one exact build ([x] range, so apps get exactly this build too) and wrapped by ChatStage.
       Update it deliberately, run the tests and the sample, and note the change in CHANGELOG.md.
     -->
     <PackageVersion Include="Bit.BlazorUI" Version="[11.0.0]" />

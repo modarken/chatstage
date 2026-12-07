@@ -457,9 +457,9 @@ are kept apart.
 ## Versions and dependencies
 
 - Versions follow [SemVer](https://semver.org) and come from git tags through [MinVer](https://github.com/adamralph/minver).
-- **Bit.BlazorUI is prerelease** and pinned to exactly `11.0.0-pre-25` (see [`Directory.Packages.props`](Directory.Packages.props)).
-  The AG-UI hosting of the Agent Framework is also a preview. ChatStage wraps both; while they are prerelease,
-  ChatStage releases are prereleases too.
+- **Bit.BlazorUI** is pinned to exactly `11.0.0` (see [`Directory.Packages.props`](Directory.Packages.props)), so an
+  app that references it directly uses that version too. The AG-UI hosting of the Agent Framework is a preview;
+  while it is, ChatStage releases are prereleases too.
 - Related projects we're watching, and what we plan to do about them: [docs/WATCHLIST.md](docs/WATCHLIST.md).
 
 ## Building
