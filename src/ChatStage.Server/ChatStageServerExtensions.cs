@@ -42,7 +42,7 @@ public static class ChatStageServerExtensions
     /// <returns>The endpoint, for <c>RequireAuthorization()</c> and other conventions.</returns>
     /// <remarks>
     /// Thread ids come from the client. A host with several users must authenticate the endpoint and register an
-    /// <see cref="AgentIsolationKeyProvider"/> so each user's threads are kept apart.
+    /// <see cref="IsolationKeyProvider"/> so each user's threads are kept apart.
     /// </remarks>
     public static IEndpointConventionBuilder MapChatStageAgent(this IEndpointRouteBuilder endpoints, [StringSyntax("Route")] string pattern, AIAgent agent) =>
         MapChatStageAgent(endpoints, pattern, agent, configure: null);
@@ -60,7 +60,7 @@ public static class ChatStageServerExtensions
     /// <remarks>
     /// <para>
     /// Thread ids come from the client. A host with several users must authenticate the endpoint and register an
-    /// <see cref="AgentIsolationKeyProvider"/> so each user's threads are kept apart.
+    /// <see cref="IsolationKeyProvider"/> so each user's threads are kept apart.
     /// </para>
     /// <para>
     /// The endpoint is the Agent Framework's AG-UI hosting (<c>MapAGUIServer</c>): the same request, events, session

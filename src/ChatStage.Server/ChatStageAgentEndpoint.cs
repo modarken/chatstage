@@ -32,7 +32,7 @@ internal static partial class ChatStageAgentEndpoint
                 return Results.BadRequest();
             }
 
-            var host = HostAgent(context.RequestServices, agent);
+            var host = await ThreadStore.CreateAsync(context.RequestServices, agent, cancellationToken).ConfigureAwait(false);
             var streamOptions = context.GetEndpoint()?.Metadata.GetMetadata<AGUIStreamOptions>()
                 ?? context.RequestServices.GetService<IOptions<AGUIStreamOptions>>()?.Value;
             var request = input.ToChatRequestContext(json.Value.SerializerOptions, streamOptions);
@@ -41,28 +41,77 @@ internal static partial class ChatStageAgentEndpoint
             var session = await host.GetOrCreateSessionAsync(threadId, cancellationToken).ConfigureAwait(false);
 
             var failure = new Failure();
-            var updates = Observe(host.RunStreamingAsync(request.Messages, session, new ChatClientAgentRunOptions { ChatOptions = request.ChatOptions }, cancellationToken), failure, cancellationToken);
+            var updates = Observe(agent.RunStreamingAsync(request.Messages, session, new ChatClientAgentRunOptions { ChatOptions = request.ChatOptions }, cancellationToken), failure, cancellationToken);
             var events = updates.AsChatResponseUpdatesAsync().AsAGUIEventStreamAsync(request, cancellationToken);
             return TypedResults.ServerSentEvents(CompleteAsync(events, failure, describe, host, threadId, session, logger, cancellationToken));
         });
     }
 
-    /// <summary>The agent with the thread's session store, scoped to the caller's isolation key, as <c>MapAGUIServer</c> builds it.</summary>
-    private static AIHostAgent HostAgent(IServiceProvider services, AIAgent agent)
+    /// <summary>
+    /// The agent's session store for one run, as <c>MapAGUIServer</c> builds it: the store keyed by the agent's name,
+    /// scoped to the caller's isolation key, with sessions keyed by the thread id and the agent's name.
+    /// </summary>
+    private sealed class ThreadStore(AIAgent agent, AgentSessionStore store)
     {
-        var store = services.GetKeyedService<AgentSessionStore>(agent.Name);
-        var isolation = services.GetService<AgentIsolationKeyProvider>();
-        if (store?.GetService<IsolationKeyScopedAgentSessionStore>() is null)
+        public static async Task<ThreadStore> CreateAsync(IServiceProvider services, AIAgent agent, CancellationToken cancellationToken)
         {
-            store = new IsolationKeyScopedAgentSessionStore(
-                store ?? new NoopAgentSessionStore(),
-                isolation,
-                new IsolationKeyScopedAgentSessionStoreOptions { Strict = isolation is not null });
+            var name = agent.Name!;
+            var store = services.GetKeyedService<AgentSessionStore>(name) ?? new NoopAgentSessionStore();
+            var settings = services.GetKeyedService<AgentSessionIsolationOptions>(name);
+            if (settings is { DisableIsolationKeyProvider: true })
+            {
+                return new ThreadStore(agent, store);
+            }
+
+            var provider = services.GetService<IsolationKeyProvider>();
+            var isolationKey = provider is null ? null : await provider.GetIsolationKeyAsync(cancellationToken).ConfigureAwait(false);
+            if (!string.IsNullOrWhiteSpace(isolationKey))
+            {
+                return new ThreadStore(agent, new IsolatedSessionStore(store, isolationKey));
+            }
+
+            var required = settings is null ? provider is not null : !settings.AllowMissingIsolationKey;
+            return required
+                ? throw new InvalidOperationException(
+                    $"An agent isolation key is required for this agent's sessions, but none was available. Register an {nameof(IsolationKeyProvider)} that returns a key for every caller, or set {nameof(AgentSessionIsolationOptions)}.{nameof(AgentSessionIsolationOptions.AllowMissingIsolationKey)} for the agent's session store.")
+                : new ThreadStore(agent, store);
         }
 
-        return new AIHostAgent(agent, store, agent.Name);
+        /// <summary>
+        /// The thread's session. A thread saved before Agent Framework 1.29, whose key had no agent partition, is found
+        /// under its old key (still within the caller's isolation key) and saved under the new one after this run.
+        /// </summary>
+        public async ValueTask<AgentSession> GetOrCreateSessionAsync(string threadId, CancellationToken cancellationToken) =>
+            await store.GetSessionAsync(agent, Key(threadId), cancellationToken).ConfigureAwait(false)
+            ?? await store.GetSessionAsync(agent, new AgentSessionStoreKey(threadId, partitions: null), cancellationToken).ConfigureAwait(false)
+            ?? await store.GetOrCreateSessionAsync(agent, Key(threadId), cancellationToken).ConfigureAwait(false);
+
+        public ValueTask SaveSessionAsync(string threadId, AgentSession session, CancellationToken cancellationToken) =>
+            store.SaveSessionAsync(agent, Key(threadId), session, cancellationToken);
+
+        private AgentSessionStoreKey Key(string threadId) =>
+            new AgentSessionStoreKey(threadId, partitions: null).WithPartition(AgentSessionStoreKey.AgentIdPartitionName, agent.Name!);
     }
 
+    /// <summary>Adds the caller's isolation key to every session key, as the Agent Framework's hosting does (its own store is internal).</summary>
+    private sealed class IsolatedSessionStore(AgentSessionStore inner, string isolationKey) : DelegatingAgentSessionStore(inner)
+    {
+        private const string IsolationPartitionName = "isolation";
+
+        public override ValueTask<AgentSession?> GetSessionAsync(AIAgent agent, AgentSessionStoreKey key, CancellationToken cancellationToken = default) =>
+            InnerStore.GetSessionAsync(agent, Scope(key), cancellationToken);
+
+        public override ValueTask<AgentSession> GetOrCreateSessionAsync(AIAgent agent, AgentSessionStoreKey key, CancellationToken cancellationToken = default) =>
+            InnerStore.GetOrCreateSessionAsync(agent, Scope(key), cancellationToken);
+
+        public override ValueTask SaveSessionAsync(AIAgent agent, AgentSessionStoreKey key, AgentSession session, CancellationToken cancellationToken = default) =>
+            InnerStore.SaveSessionAsync(agent, Scope(key), session, cancellationToken);
+
+        public override ValueTask DeleteSessionAsync(AIAgent agent, AgentSessionStoreKey key, CancellationToken cancellationToken = default) =>
+            InnerStore.DeleteSessionAsync(agent, Scope(key), cancellationToken);
+
+        private AgentSessionStoreKey Scope(AgentSessionStoreKey key) => key.WithPartition(IsolationPartitionName, isolationKey);
+    }
     /// <summary>Passes the agent's updates through, noting the exception that ends the run, if any.</summary>
     private static async IAsyncEnumerable<AgentResponseUpdate> Observe(IAsyncEnumerable<AgentResponseUpdate> updates, Failure failure, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
@@ -93,7 +142,7 @@ internal static partial class ChatStageAgentEndpoint
     /// <em>before</em> its <c>RUN_ERROR</c> is sent, with the exception's user-facing description (if any) as the message:
     /// state the agent set before it threw is kept, and the client can't start the next run before the save.
     /// </summary>
-    private static async IAsyncEnumerable<BaseEvent> CompleteAsync(IAsyncEnumerable<BaseEvent> events, Failure failure, Func<Exception, string?>? describe, AIHostAgent host, string threadId, AgentSession session, ILogger logger, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    private static async IAsyncEnumerable<BaseEvent> CompleteAsync(IAsyncEnumerable<BaseEvent> events, Failure failure, Func<Exception, string?>? describe, ThreadStore host, string threadId, AgentSession session, ILogger logger, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var saved = false;
         await foreach (var e in events.WithCancellation(cancellationToken).ConfigureAwait(false))
@@ -118,7 +167,7 @@ internal static partial class ChatStageAgentEndpoint
         }
     }
 
-    private static async Task SaveFailedRunAsync(AIHostAgent host, string threadId, AgentSession session, ILogger logger, CancellationToken cancellationToken)
+    private static async Task SaveFailedRunAsync(ThreadStore host, string threadId, AgentSession session, ILogger logger, CancellationToken cancellationToken)
     {
         try
         {

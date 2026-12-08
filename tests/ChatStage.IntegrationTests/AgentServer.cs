@@ -6,6 +6,7 @@ using AGUI.Abstractions;
 using AGUI.Server;
 using ChatStage.Server;
 using Microsoft.Agents.AI;
+using Microsoft.Agents.AI.Hosting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -38,12 +39,19 @@ internal sealed class AgentServer : IAsyncDisposable
 
     private readonly WebApplication _app;
 
-    private AgentServer(WebApplication app, FakeChatClient model, ToolLog tools)
+    private AgentServer(WebApplication app, FakeChatClient model, ToolLog tools, AIAgent agent)
     {
         _app = app;
         Model = model;
         Tools = tools;
+        Agent = agent;
     }
+
+    /// <summary>The agent the endpoint serves (before ChatStage wraps it), for seeding its session store.</summary>
+    public AIAgent Agent { get; }
+
+    /// <summary>The session store the endpoint keeps threads in.</summary>
+    public AgentSessionStore Sessions => _app.Services.GetRequiredService<AgentSessionStore>();
 
     public FakeChatClient Model { get; }
 
@@ -58,12 +66,21 @@ internal sealed class AgentServer : IAsyncDisposable
         return client;
     }
 
-    public static async Task<AgentServer> StartAsync()
+    /// <summary>The header <see cref="HeaderIsolation"/> takes the caller's isolation key from.</summary>
+    public const string UserHeader = "X-Test-User";
+
+    /// <summary>Starts the server; with <paramref name="isolated"/>, each caller's threads are kept apart by <see cref="UserHeader"/>.</summary>
+    public static async Task<AgentServer> StartAsync(bool isolated = false)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
         builder.Services.AddChatStageServer();
+        if (isolated)
+        {
+            builder.Services.AddHttpContextAccessor();
+            builder.Services.AddSingleton<IsolationKeyProvider, HeaderIsolation>();
+        }
 
         var model = new FakeChatClient();
         var tools = new ToolLog();
@@ -104,10 +121,11 @@ internal sealed class AgentServer : IAsyncDisposable
         // An app-defined AG-UI CUSTOM event, sent after the show_invoice tool's result.
         var stream = new AGUIStreamOptions().MapResult("show_invoice", _ =>
             [new CustomEvent { Name = "demo:invoice", Value = JsonSerializer.SerializeToElement(new { number = "INV-7", total = 12.5m }) }]);
-        app.MapChatStageAgent("/agent", new NotingAgent(agent), o => o.DescribeError = ex => ex is UserFacingException ? ex.Message : null).WithMetadata(stream);
+        var noting = new NotingAgent(agent);
+        app.MapChatStageAgent("/agent", noting, o => o.DescribeError = ex => ex is UserFacingException ? ex.Message : null).WithMetadata(stream);
 
         await app.StartAsync();
-        return new AgentServer(app, model, tools);
+        return new AgentServer(app, model, tools, noting);
     }
 
     public async ValueTask DisposeAsync() => await _app.DisposeAsync();
@@ -123,7 +141,7 @@ internal sealed class AgentServer : IAsyncDisposable
     /// An agent that keeps state in its session: "fail: with note" leaves a note in the session's state bag and then fails
     /// with a user-facing exception, as an agent that cut a reply short would; "what's the note?" answers with the note.
     /// </summary>
-    private sealed class NotingAgent(AIAgent inner) : DelegatingAIAgent(inner)
+    internal sealed class NotingAgent(AIAgent inner) : DelegatingAIAgent(inner)
     {
         public const string NoteKey = "demo.note";
 
@@ -148,6 +166,13 @@ internal sealed class AgentServer : IAsyncDisposable
                 yield return update;
             }
         }
+    }
+
+    /// <summary>A stand-in for claims-based isolation: the caller's key is the <see cref="UserHeader"/> header, if any.</summary>
+    private sealed class HeaderIsolation(IHttpContextAccessor accessor) : IsolationKeyProvider
+    {
+        public override ValueTask<string?> GetIsolationKeyAsync(CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult<string?>(accessor.HttpContext?.Request.Headers[UserHeader].FirstOrDefault());
     }
 
     /// <summary>Every tool call that actually ran, with its argument.</summary>

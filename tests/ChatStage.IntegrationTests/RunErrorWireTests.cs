@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using AGUI.Abstractions;
 using AGUI.Client;
+using Microsoft.Agents.AI;
 
 namespace ChatStage.IntegrationTests;
 
@@ -105,6 +106,22 @@ public sealed class RunErrorWireTests : IAsyncLifetime
         var next = await EventsAsync(await PostAsync("t-early", "what's the note?"));
 
         Assert.Equal(AgentServer.NoteText, string.Concat(next.OfType<TextMessageContentEvent>().Select(t => t.Delta)));
+    }
+
+    [Fact]
+    public async Task AThreadSavedBeforeAgentFramework129IsStillFound()
+    {
+        // Before 1.29 the hosting keyed a thread's session by the thread id alone; now the key also names the agent.
+        var ct = TestContext.Current.CancellationToken;
+        var session = await _server.Agent.CreateSessionAsync(ct);
+        session.StateBag.SetValue(AgentServer.NotingAgent.NoteKey, new AgentServer.Note(AgentServer.NoteText));
+        await _server.Sessions.SaveSessionAsync(_server.Agent, new AgentSessionStoreKey("t-legacy", partitions: null), session, ct);
+
+        var next = await EventsAsync(await PostAsync("t-legacy", "what's the note?"));
+
+        Assert.Equal(AgentServer.NoteText, string.Concat(next.OfType<TextMessageContentEvent>().Select(t => t.Delta)));
+        Assert.NotNull(await _server.Sessions.GetSessionAsync(
+            _server.Agent, new AgentSessionStoreKey("t-legacy", partitions: null).WithPartition(AgentSessionStoreKey.AgentIdPartitionName, "demo"), ct));
     }
 
     [Fact]
