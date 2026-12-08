@@ -451,8 +451,9 @@ the agent's endpoint, and Bit's views use inline styles. Narrow `img-src` to wha
 
 `MapChatStageAgent` needs a session store (`AddChatStageServer()` registers an in-memory one; register your own
 `AgentSessionStore` to keep threads across restarts). The Agent Framework's approval response binding stays on. A host
-with several users must authenticate the endpoint and register an `AgentIsolationKeyProvider` so each user's threads
-are kept apart.
+with several users must authenticate the endpoint and register an `IsolationKeyProvider` (for example with the Agent
+Framework's `UseClaimsBasedAgentIsolation`) so each user's threads are kept apart. Sessions are stored under the thread
+id, the agent's name and the caller's isolation key, as the Agent Framework's `MapAGUIServer` stores them.
 
 ## Versions and dependencies
 

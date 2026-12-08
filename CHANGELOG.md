@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0-preview.3] - 2026-12-07
+
+### Changed
+
+- `ChatStage.Server`: `MapChatStageAgent` follows the Agent Framework 1.29 AG-UI hosting. A thread's session is stored
+  under the thread id, the agent's name (the `agentId` partition) and the caller's isolation key, as `MapAGUIServer`
+  stores it; isolation honours `AgentSessionIsolationOptions` (`AllowMissingIsolationKey`, `DisableIsolationKeyProvider`)
+  registered for the agent. A thread saved by an earlier version (keyed by the thread id alone) is still found, within
+  the caller's isolation key, and is saved under the new key after its next run.
+- The isolation key provider is the Agent Framework's `IsolationKeyProvider` (renamed from `AgentIsolationKeyProvider`).
+
+### Dependencies
+
+- Microsoft.Agents.AI `1.29.0` and Microsoft.Agents.AI.Hosting.AGUI.AspNetCore `1.29.0-preview.261207.1` (preview).
+- Tests: xunit.v3 `4.0.4`. Microsoft.AspNetCore.Components.WebView.Wpf (samples only) stays on `11.0.10`: `11.0.20`
+  needs a Microsoft.AspNetCore.Components.WebView `11.0.1` that is not on nuget.org yet.
+
 ## [0.3.0-preview.2] - 2026-12-07
 
 ### Dependencies
@@ -97,7 +114,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bit.BlazorUI and Bit.BlazorUI.AI pinned to exactly `11.0.0-pre-25` (prerelease).
 - Microsoft.Agents.AI.Hosting.AGUI.AspNetCore `1.28.0-preview.261106.1` (preview).
 
-[Unreleased]: https://github.com/modarken/chatstage/compare/v0.3.0-preview.2...HEAD
+[Unreleased]: https://github.com/modarken/chatstage/compare/v0.3.0-preview.3...HEAD
+[0.3.0-preview.3]: https://github.com/modarken/chatstage/compare/v0.3.0-preview.2...v0.3.0-preview.3
 [0.3.0-preview.2]: https://github.com/modarken/chatstage/compare/v0.3.0-preview.1...v0.3.0-preview.2
 [0.3.0-preview.1]: https://github.com/modarken/chatstage/compare/v0.2.0-preview.1...v0.3.0-preview.1
 [0.2.0-preview.1]: https://github.com/modarken/chatstage/compare/v0.1.0-preview.1...v0.2.0-preview.1
