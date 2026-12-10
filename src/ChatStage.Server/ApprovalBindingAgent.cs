@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
@@ -81,6 +82,7 @@ public sealed partial class ApprovalBindingAgent : DelegatingAIAgent
     {
         var input = messages.ToList();
         var history = session is null ? null : History(session);
+        RestoreRejectedResults(history ?? []);
         var pending = Pending(history ?? []);
         var bound = new List<AIContent>();
         var rest = new List<ChatMessage>();
@@ -124,7 +126,10 @@ public sealed partial class ApprovalBindingAgent : DelegatingAIAgent
         {
             foreach (var request in pending.Values)
             {
-                bound.Add(request.CreateResponse(approved: false, reason: UnansweredReason));
+                if (!DeclineInHistory(history!, request))
+                {
+                    bound.Add(request.CreateResponse(approved: false, reason: UnansweredReason));
+                }
             }
         }
 
@@ -145,6 +150,71 @@ public sealed partial class ApprovalBindingAgent : DelegatingAIAgent
         }
 
         return session.TryGetInMemoryChatHistory(out var messages) ? messages : null;
+    }
+
+    /// <summary>
+    /// Records an unanswered approval as declined, right after the request in the thread's history, the way the function
+    /// invocation records a declined answer: the answer, the call and its "rejected" result.
+    /// </summary>
+    /// <remarks>
+    /// The decline is written into the history rather than sent with the new message: given both in one run, the function
+    /// invocation sends the declined call before the new message, but the thread records it after (with the run's
+    /// response), so the next run would replay them in another order than the model saw and signed.
+    /// </remarks>
+    /// <returns><see langword="false"/> when the request isn't a function call or isn't in the history.</returns>
+    private static bool DeclineInHistory(List<ChatMessage> history, ToolApprovalRequestContent request)
+    {
+        var at = history.FindIndex(m => m.Contents.Contains(request));
+        if (request.ToolCall is not FunctionCallContent call || at < 0)
+        {
+            return false;
+        }
+
+        // The text Microsoft.Extensions.AI's FunctionInvokingChatClient gives a declined call, with the reason.
+        var result = $"Tool call invocation rejected. {UnansweredReason}";
+        history.InsertRange(at + 1,
+        [
+            new ChatMessage(ChatRole.User, [request.CreateResponse(approved: false, reason: UnansweredReason)]),
+            new ChatMessage(ChatRole.Assistant, [new FunctionCallContent(call.CallId, call.Name, call.Arguments)]),
+            new ChatMessage(ChatRole.Tool, [new FunctionResultContent(call.CallId, result)]),
+        ]);
+        return true;
+    }
+
+    /// <summary>
+    /// Gives each declined call's recorded result back the form the model saw it in: the text, not a JSON string.
+    /// </summary>
+    /// <remarks>
+    /// UPSTREAM-BUG (bidsentinel#38). A workaround for two libraries that disagree:
+    /// <list type="bullet">
+    /// <item>Microsoft.Extensions.AI's <c>FunctionInvokingChatClient</c> (<c>GenerateRejectedFunctionResults</c>) creates a
+    /// declined call's result as a CLR <see cref="string"/> ("Tool call invocation rejected." plus the reason), where results
+    /// of calls that ran are JSON. Saving the session turns that string into a <see cref="JsonElement"/> of kind String.</item>
+    /// <item>The Anthropic SDK's <c>IChatClient</c> adapter sends a string result as is, but serializes anything else, so
+    /// after the round-trip it sends the same text quoted (<c>"\"Tool call invocation rejected.\""</c>).</item>
+    /// </list>
+    /// The replayed history then differs from what the model signed its next thinking block over, and every later message
+    /// on the thread fails: "Invalid `signature` in `thinking` block. The block is bound to a different conversation".
+    /// Seen with Anthropic 13.10.0 to 13.20.0 and Microsoft.Extensions.AI 11.0.1 and 11.1.0. Only declined calls are
+    /// touched: a result that was JSON when the model saw it stays JSON.
+    /// Remove this (and its call in <see cref="Bind"/>) when <c>UpstreamCanaryTests</c> reports that upstream is fixed.
+    /// </remarks>
+    private static void RestoreRejectedResults(List<ChatMessage> history)
+    {
+        var declined = history.SelectMany(m => m.Contents).OfType<ToolApprovalResponseContent>()
+            .Where(a => !a.Approved && a.ToolCall is FunctionCallContent).Select(a => a.ToolCall.CallId).ToHashSet(StringComparer.Ordinal);
+        if (declined.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var result in history.SelectMany(m => m.Contents).OfType<FunctionResultContent>())
+        {
+            if (result.Result is JsonElement { ValueKind: JsonValueKind.String } text && declined.Contains(result.CallId))
+            {
+                result.Result = text.GetString();
+            }
+        }
     }
 
     /// <summary>The approval requests in <paramref name="history"/> that have no answer and no result yet, by request id.</summary>

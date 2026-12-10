@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0-preview.4] - 2026-12-10
+
+### Fixed
+
+- `ChatStage.Server`: after a declined tool approval, the next message on the same thread no longer fails with
+  Anthropic's "Invalid `signature` in `thinking` block ... bound to a different conversation" (bidsentinel#38). The thread
+  now replays the declined call exactly as the model saw it:
+  - A declined call's result keeps its form across a session save and load. This works around an upstream bug
+    (marked `UPSTREAM-BUG`): Microsoft.Extensions.AI's function invocation creates the result as a string, saving makes
+    it a JSON string, and the Anthropic SDK's `IChatClient` then sends it quoted. Seen with Anthropic 13.10.0 to 13.20.0
+    and Microsoft.Extensions.AI 11.0.1 and 11.1.0. A canary test fails once upstream is fixed, so the workaround can go.
+  - An approval left unanswered when the user sends a new message is recorded as declined in the thread before the
+    message runs, so the declined call stays ahead of the new message on replay too.
+
+### Dependencies
+
+- Tests only: Anthropic `13.20.0`, for the replay and canary tests (against a fake API).
+
 ## [0.3.0-preview.3] - 2026-12-07
 
 ### Changed
@@ -114,7 +132,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bit.BlazorUI and Bit.BlazorUI.AI pinned to exactly `11.0.0-pre-25` (prerelease).
 - Microsoft.Agents.AI.Hosting.AGUI.AspNetCore `1.28.0-preview.261106.1` (preview).
 
-[Unreleased]: https://github.com/modarken/chatstage/compare/v0.3.0-preview.3...HEAD
+[Unreleased]: https://github.com/modarken/chatstage/compare/v0.3.0-preview.4...HEAD
+[0.3.0-preview.4]: https://github.com/modarken/chatstage/compare/v0.3.0-preview.3...v0.3.0-preview.4
 [0.3.0-preview.3]: https://github.com/modarken/chatstage/compare/v0.3.0-preview.2...v0.3.0-preview.3
 [0.3.0-preview.2]: https://github.com/modarken/chatstage/compare/v0.3.0-preview.1...v0.3.0-preview.2
 [0.3.0-preview.1]: https://github.com/modarken/chatstage/compare/v0.2.0-preview.1...v0.3.0-preview.1
