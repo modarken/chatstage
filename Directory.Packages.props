@@ -32,6 +32,8 @@
   <ItemGroup Label="Tests and samples">
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.0" />
+    <!-- Tests only: the Anthropic SDK's IChatClient, against a fake HTTP handler (UPSTREAM-BUG regression and canary tests). -->
+    <PackageVersion Include="Anthropic" Version="13.20.0" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="11.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Wpf" Version="11.0.10" />
   </ItemGroup>
