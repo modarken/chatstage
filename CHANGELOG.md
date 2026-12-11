@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0-preview.5] - 2026-12-11
+
+### Dependencies
+
+- Bit.BlazorUI and Bit.BlazorUI.AI pinned to exactly `11.1.0` (was `11.0.0`). The pin is exact, so an app that also
+  references Bit.BlazorUI directly must move to `11.1.0` too. No ChatStage API changes.
+- Microsoft.Extensions.AI and Microsoft.Extensions.AI.Abstractions `11.1.0`.
+- Microsoft.AspNetCore.Components.Web and Microsoft.Extensions.Http `11.0.1`.
+- Tests and samples: Microsoft.AspNetCore.TestHost `11.0.1`; Microsoft.AspNetCore.Components.WebView.Wpf `11.0.20`.
+- The declined-approval `UPSTREAM-BUG` workaround stays: its canary test still sees the bug with
+  Microsoft.Extensions.AI 11.1.0 and Anthropic 13.20.0.
+
 ## [0.3.0-preview.4] - 2026-12-10
 
 ### Fixed
@@ -132,7 +144,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bit.BlazorUI and Bit.BlazorUI.AI pinned to exactly `11.0.0-pre-25` (prerelease).
 - Microsoft.Agents.AI.Hosting.AGUI.AspNetCore `1.28.0-preview.261106.1` (preview).
 
-[Unreleased]: https://github.com/modarken/chatstage/compare/v0.3.0-preview.4...HEAD
+[Unreleased]: https://github.com/modarken/chatstage/compare/v0.3.0-preview.5...HEAD
+[0.3.0-preview.5]: https://github.com/modarken/chatstage/compare/v0.3.0-preview.4...v0.3.0-preview.5
 [0.3.0-preview.4]: https://github.com/modarken/chatstage/compare/v0.3.0-preview.3...v0.3.0-preview.4
 [0.3.0-preview.3]: https://github.com/modarken/chatstage/compare/v0.3.0-preview.2...v0.3.0-preview.3
 [0.3.0-preview.2]: https://github.com/modarken/chatstage/compare/v0.3.0-preview.1...v0.3.0-preview.2

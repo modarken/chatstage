@@ -15,15 +15,15 @@
       Bit.BlazorUI moves fast; it is pinned to one exact build ([x] range, so apps get exactly this build too) and wrapped by ChatStage.
       Update it deliberately, run the tests and the sample, and note the change in CHANGELOG.md.
     -->
-    <PackageVersion Include="Bit.BlazorUI" Version="[11.0.0]" />
-    <PackageVersion Include="Bit.BlazorUI.AI" Version="[11.0.0]" />
+    <PackageVersion Include="Bit.BlazorUI" Version="[11.1.0]" />
+    <PackageVersion Include="Bit.BlazorUI.AI" Version="[11.1.0]" />
     <PackageVersion Include="AGUI.Client" Version="1.0.1" />
     <PackageVersion Include="AGUI.Abstractions" Version="1.0.1" />
     <PackageVersion Include="AGUI.Server" Version="1.0.1" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.AI" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.AI" Version="11.1.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="11.1.0" />
     <PackageVersion Include="Microsoft.Agents.AI" Version="1.29.0" />
     <!-- Preview: the Agent Framework's AG-UI hosting. -->
     <PackageVersion Include="Microsoft.Agents.AI.Hosting.AGUI.AspNetCore" Version="1.29.0-preview.261207.1" />
@@ -31,11 +31,11 @@
 
   <ItemGroup Label="Tests and samples">
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
-    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
     <!-- Tests only: the Anthropic SDK's IChatClient, against a fake HTTP handler (UPSTREAM-BUG regression and canary tests). -->
     <PackageVersion Include="Anthropic" Version="13.20.0" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Wpf" Version="11.0.10" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Wpf" Version="11.0.20" />
   </ItemGroup>
 
 </Project>
