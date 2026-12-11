@@ -458,7 +458,7 @@ id, the agent's name and the caller's isolation key, as the Agent Framework's `M
 ## Versions and dependencies
 
 - Versions follow [SemVer](https://semver.org) and come from git tags through [MinVer](https://github.com/adamralph/minver).
-- **Bit.BlazorUI** is pinned to exactly `11.0.0` (see [`Directory.Packages.props`](Directory.Packages.props)), so an
+- **Bit.BlazorUI** is pinned to exactly `11.1.0` (see [`Directory.Packages.props`](Directory.Packages.props)), so an
   app that references it directly uses that version too. The AG-UI hosting of the Agent Framework is a preview;
   while it is, ChatStage releases are prereleases too.
 - Related projects we're watching, and what we plan to do about them: [docs/WATCHLIST.md](docs/WATCHLIST.md).
