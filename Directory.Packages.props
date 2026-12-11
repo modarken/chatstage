@@ -15,8 +15,8 @@
       Bit.BlazorUI moves fast; it is pinned to one exact build ([x] range, so apps get exactly this build too) and wrapped by ChatStage.
       Update it deliberately, run the tests and the sample, and note the change in CHANGELOG.md.
     -->
-    <PackageVersion Include="Bit.BlazorUI" Version="[11.0.0]" />
-    <PackageVersion Include="Bit.BlazorUI.AI" Version="[11.0.0]" />
+    <PackageVersion Include="Bit.BlazorUI" Version="[11.1.0]" />
+    <PackageVersion Include="Bit.BlazorUI.AI" Version="[11.1.0]" />
     <PackageVersion Include="AGUI.Client" Version="1.0.1" />
     <PackageVersion Include="AGUI.Abstractions" Version="1.0.1" />
     <PackageVersion Include="AGUI.Server" Version="1.0.1" />
